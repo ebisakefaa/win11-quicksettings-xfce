@@ -500,14 +500,16 @@ shopno_qs_plugin_free_data (XfcePanelPlugin *plugin)
 
 
 
-static gboolean
-shopno_qs_plugin_size_changed (XfcePanelPlugin *plugin,
-                               gint             size)
+/* Changing the panel's mode or edge leaves its size alone, so the panel
+ * sends no size-changed then: every handler below lays the icons out */
+static void
+shopno_qs_plugin_update_layout (ShopnoQsPlugin *self)
 {
-  ShopnoQsPlugin *self = (ShopnoQsPlugin *) plugin;
-  GtkOrientation  orientation = xfce_panel_plugin_get_orientation (plugin);
+  XfcePanelPlugin *plugin = XFCE_PANEL_PLUGIN (self);
+  GtkOrientation   orientation = xfce_panel_plugin_get_orientation (plugin);
+  gint             size;
 
-  size /= xfce_panel_plugin_get_nrows (plugin);
+  size = xfce_panel_plugin_get_size (plugin) / xfce_panel_plugin_get_nrows (plugin);
 
   /* The button grows along the panel to fit its icons */
   if (orientation == GTK_ORIENTATION_HORIZONTAL)
@@ -521,8 +523,45 @@ shopno_qs_plugin_size_changed (XfcePanelPlugin *plugin,
   shopno_qs_plugin_update_arrow (self);
   shopno_qs_tray_box_set_icon_size (SHOPNO_QS_TRAY_BOX (self->tray), xfce_panel_plugin_get_icon_size (plugin));
   shopno_qs_status_set_icon_size (SHOPNO_QS_STATUS (self->status), xfce_panel_plugin_get_icon_size (plugin));
+}
+
+
+
+static gboolean
+shopno_qs_plugin_size_changed (XfcePanelPlugin *plugin,
+                               gint             size)
+{
+  shopno_qs_plugin_update_layout ((ShopnoQsPlugin *) plugin);
 
   return TRUE;
+}
+
+
+
+static void
+shopno_qs_plugin_mode_changed (XfcePanelPlugin     *plugin,
+                               XfcePanelPluginMode  mode)
+{
+  shopno_qs_plugin_update_layout ((ShopnoQsPlugin *) plugin);
+}
+
+
+
+static void
+shopno_qs_plugin_nrows_changed (XfcePanelPlugin *plugin,
+                                guint            rows)
+{
+  shopno_qs_plugin_update_layout ((ShopnoQsPlugin *) plugin);
+}
+
+
+
+/* The ^ points towards where the flyout opens, which follows the edge */
+static void
+shopno_qs_plugin_screen_position_changed (XfcePanelPlugin    *plugin,
+                                          XfceScreenPosition  position)
+{
+  shopno_qs_plugin_update_layout ((ShopnoQsPlugin *) plugin);
 }
 
 
@@ -568,6 +607,9 @@ shopno_qs_plugin_class_init (ShopnoQsPluginClass *klass)
   plugin_class->construct = shopno_qs_plugin_construct;
   plugin_class->free_data = shopno_qs_plugin_free_data;
   plugin_class->size_changed = shopno_qs_plugin_size_changed;
+  plugin_class->mode_changed = shopno_qs_plugin_mode_changed;
+  plugin_class->nrows_changed = shopno_qs_plugin_nrows_changed;
+  plugin_class->screen_position_changed = shopno_qs_plugin_screen_position_changed;
   plugin_class->configure_plugin = shopno_qs_plugin_configure_plugin;
   plugin_class->about = shopno_qs_plugin_about;
 }
