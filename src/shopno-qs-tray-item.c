@@ -620,11 +620,10 @@ shopno_qs_tray_item_get_tooltip (ShopnoQsTrayItem *item)
 
 
 
-const gchar *
+/* The app's DBusMenu object, or NULL */
+static const gchar *
 shopno_qs_tray_item_get_menu_path (ShopnoQsTrayItem *item)
 {
-  g_return_val_if_fail (SHOPNO_IS_QS_TRAY_ITEM (item), NULL);
-
   /* "/NO_DBUSMENU" is what some apps send for no menu */
   if (item->menu_path == NULL || g_strcmp0 (item->menu_path, "/NO_DBUSMENU") == 0)
     return NULL;

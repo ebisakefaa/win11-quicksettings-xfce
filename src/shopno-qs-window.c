@@ -404,6 +404,16 @@ shopno_qs_window_button_press_event (GtkWidget      *widget,
 
 
 
+/* Back from a page to the tiles and sliders */
+static void
+shopno_qs_window_show_main (ShopnoQsWindow *self)
+{
+  gtk_stack_set_visible_child_full (GTK_STACK (self->stack), "main",
+                                    GTK_STACK_TRANSITION_TYPE_SLIDE_RIGHT);
+}
+
+
+
 static gboolean
 shopno_qs_window_key_press_event (GtkWidget   *widget,
                                   GdkEventKey *event)
@@ -816,17 +826,6 @@ shopno_qs_window_show_page (ShopnoQsWindow *window,
 
   gtk_stack_set_visible_child_full (GTK_STACK (window->stack), name,
                                     GTK_STACK_TRANSITION_TYPE_SLIDE_LEFT);
-}
-
-
-
-void
-shopno_qs_window_show_main (ShopnoQsWindow *window)
-{
-  g_return_if_fail (SHOPNO_IS_QS_WINDOW (window));
-
-  gtk_stack_set_visible_child_full (GTK_STACK (window->stack), "main",
-                                    GTK_STACK_TRANSITION_TYPE_SLIDE_RIGHT);
 }
 
 
