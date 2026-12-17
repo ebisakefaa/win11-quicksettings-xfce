@@ -16,7 +16,7 @@ on:
       - 'packaging/**'
       - '.github/workflows/packages.yml'
       - 'meson.build'
-      - 'data/meson.build'
+      - 'data/**'
       - 'src/meson.build'
   workflow_dispatch:
 
@@ -74,7 +74,7 @@ jobs:
       - name: Install build dependencies
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends build-essential devscripts equivs
+          apt-get install -y --no-install-recommends build-essential devscripts equivs lintian
           cp -r packaging/debian debian
           mk-build-deps --install --remove --tool 'apt-get -y --no-install-recommends' debian/control
 
@@ -87,6 +87,14 @@ jobs:
           mkdir out
           mv ../*.deb out/
           ls -l out
+
+      - name: Lintian
+        # Debian's own checks; Ubuntu 24.04's older lintian knows other tags
+        if: matrix.suffix == 'debian13'
+        run: |
+          # Packages outside the Debian archive have no ITP bug to close
+          lintian --fail-on error,warning --suppress-tags initial-upload-closes-no-bugs \
+            --display-info out/${NAME}_*.deb
 
       - name: Test install
         run: |

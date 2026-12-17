@@ -31,8 +31,6 @@ G_DECLARE_FINAL_TYPE (ShopnoQsTrayIcon, shopno_qs_tray_icon, SHOPNO, QS_TRAY_ICO
  * closes without a choice. */
 GtkWidget        *shopno_qs_tray_icon_new           (ShopnoQsTrayItem *item);
 
-ShopnoQsTrayItem *shopno_qs_tray_icon_get_item      (ShopnoQsTrayIcon *icon);
-
 void              shopno_qs_tray_icon_set_icon_size (ShopnoQsTrayIcon *icon,
                                                      gint              size);
 

@@ -5,5 +5,5 @@ Comment=Windows 11-style quick settings: Wi-Fi, Bluetooth, volume, brightness an
 Icon=shopno-quicksettings
 X-XFCE-Module=shopno-quicksettings
 X-XFCE-Internal=false
-X-XFCE-Unique=false
+X-XFCE-Unique=SCREEN
 X-XFCE-API=2.0

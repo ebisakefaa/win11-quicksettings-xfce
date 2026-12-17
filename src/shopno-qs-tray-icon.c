@@ -425,16 +425,6 @@ shopno_qs_tray_icon_new (ShopnoQsTrayItem *item)
 
 
 
-ShopnoQsTrayItem *
-shopno_qs_tray_icon_get_item (ShopnoQsTrayIcon *icon)
-{
-  g_return_val_if_fail (SHOPNO_IS_QS_TRAY_ICON (icon), NULL);
-
-  return icon->item;
-}
-
-
-
 void
 shopno_qs_tray_icon_set_icon_size (ShopnoQsTrayIcon *icon,
                                    gint              size)

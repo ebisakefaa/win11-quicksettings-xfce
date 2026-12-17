@@ -716,3 +716,15 @@ shopno_qs_tray_remove_item (ShopnoQsTray     *tray,
 
   shopno_qs_tray_remove (tray, shopno_qs_tray_item_get_key (item));
 }
+
+
+
+void
+shopno_qs_tray_set_orientation (ShopnoQsTray   *tray,
+                                GtkOrientation  orientation)
+{
+  g_return_if_fail (SHOPNO_IS_QS_TRAY (tray));
+
+  if (tray->xembed != NULL)
+    shopno_qs_xembed_set_orientation (tray->xembed, orientation);
+}

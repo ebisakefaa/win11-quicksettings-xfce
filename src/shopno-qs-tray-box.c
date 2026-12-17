@@ -385,6 +385,16 @@ shopno_qs_tray_box_item_removed (ShopnoQsTrayBox  *self,
 
 
 
+/* Apps draw XEmbed icons for the panel's orientation */
+static void
+shopno_qs_tray_box_orientation_changed (ShopnoQsTrayBox *self)
+{
+  shopno_qs_tray_set_orientation (self->tray,
+                                  gtk_orientable_get_orientation (GTK_ORIENTABLE (self)));
+}
+
+
+
 static void
 shopno_qs_tray_box_dispose (GObject *object)
 {
@@ -462,6 +472,10 @@ shopno_qs_tray_box_new (ShopnoQsSettings *settings,
   g_signal_connect_swapped (settings, "notify::tray-hidden", G_CALLBACK (shopno_qs_tray_box_update), self);
 
   self->tray = shopno_qs_tray_get_default ();
+
+  /* The box on the panel, not the one in the overflow grid */
+  if (pinned)
+    g_signal_connect (self, "notify::orientation", G_CALLBACK (shopno_qs_tray_box_orientation_changed), NULL);
 
   /* XEmbed icons wait for a toplevel window */
   g_signal_connect (self, "hierarchy-changed", G_CALLBACK (shopno_qs_tray_box_update), NULL);

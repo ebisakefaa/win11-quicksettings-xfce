@@ -67,8 +67,6 @@ void       shopno_qs_window_add_page       (ShopnoQsWindow   *window,
 void       shopno_qs_window_show_page      (ShopnoQsWindow   *window,
                                             const gchar      *name);
 
-void       shopno_qs_window_show_main      (ShopnoQsWindow   *window);
-
 G_END_DECLS
 
 #endif /* !__SHOPNO_QS_WINDOW_H__ */
