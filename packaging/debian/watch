@@ -1,0 +1,3 @@
+version=4
+https://github.com/fa-saikat/xfce4-shopno-quicksettings-plugin/tags \
+  (?:.*?/)?v?@ANY_VERSION@@ARCHIVE_EXT@

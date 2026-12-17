@@ -1,0 +1,4 @@
+# The rule opens the I2C buses of all graphics cards to the active session,
+# for monitor brightness over DDC/CI. It enables no particular device, so
+# there is no modalias to provide in AppStream metadata.
+appstream-metadata-missing-modalias-provide usr/lib/udev/rules.d/60-shopno-quicksettings-i2c.rules

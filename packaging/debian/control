@@ -19,7 +19,7 @@ Build-Depends:
  meson,
  ninja-build,
  pkgconf,
-Standards-Version: 4.7.0
+Standards-Version: 4.7.2
 Homepage: https://github.com/fa-saikat/xfce4-shopno-quicksettings-plugin
 Vcs-Browser: https://github.com/fa-saikat/xfce4-shopno-quicksettings-plugin
 Vcs-Git: https://github.com/fa-saikat/xfce4-shopno-quicksettings-plugin.git
