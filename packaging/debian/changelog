@@ -1,3 +1,15 @@
+xfce4-shopno-quicksettings-plugin (0.4.1-1) unstable; urgency=medium
+
+  * On a vertical panel or a deskbar, the icons stack along the panel
+    instead of being cut off, and follow changes to the panel's mode or
+    edge without logging in again.
+  * Tray apps that use the XEmbed tray are told the panel's orientation.
+  * Only one Shopno Quick Settings can be added per screen.
+  * Packaging: Standards-Version 4.7.2, debian/watch, upstream metadata,
+    and a lintian override for the I2C udev rule.
+
+ -- FA Saikat <fahimabrar.saikat@gmail.com>  Thu, 17 Dec 2026 23:53:22 +0600
+
 xfce4-shopno-quicksettings-plugin (0.4.0-1) unstable; urgency=medium
 
   * Brightness slider for external monitors on desktop PCs, over DDC/CI,
