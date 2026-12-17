@@ -1,5 +1,5 @@
 Name:           xfce4-shopno-quicksettings-plugin
-Version:        0.4.0
+Version:        0.4.1
 Release:        1%{?dist}
 Summary:        Windows 11 style quick settings for the Xfce panel
 
@@ -69,6 +69,13 @@ external monitors over DDC/CI, and follows the GTK and icon theme.
 %{_prefix}/lib/modules-load.d/shopno-quicksettings-i2c.conf
 
 %changelog
+* Thu Dec 17 2026 FA Saikat <fahimabrar.saikat@gmail.com> - 0.4.1-1
+- On a vertical panel or a deskbar, the icons stack along the panel
+  instead of being cut off, and follow changes to the panel's mode or
+  edge without logging in again
+- Tray apps that use the XEmbed tray are told the panel's orientation
+- Only one Shopno Quick Settings can be added per screen
+
 * Thu Nov 12 2026 FA Saikat <fahimabrar.saikat@gmail.com> - 0.4.0-1
 - Brightness slider for external monitors on desktop PCs, over DDC/CI,
   with no extra programs needed
