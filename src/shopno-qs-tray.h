@@ -36,6 +36,10 @@ gboolean      shopno_qs_tray_get_owns_watcher (ShopnoQsTray *tray);
 /* The same for the XEmbed tray of older apps */
 gboolean      shopno_qs_tray_get_owns_xembed  (ShopnoQsTray *tray);
 
+/* The orientation of the panel the icons are on, for XEmbed apps */
+void          shopno_qs_tray_set_orientation  (ShopnoQsTray   *tray,
+                                               GtkOrientation  orientation);
+
 /* For an XEmbed icon whose window went away */
 void          shopno_qs_tray_remove_item      (ShopnoQsTray     *tray,
                                                ShopnoQsTrayItem *item);

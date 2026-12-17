@@ -31,6 +31,10 @@ ShopnoQsXembed *shopno_qs_xembed_new      (void);
  * the selection */
 gboolean        shopno_qs_xembed_get_owns (ShopnoQsXembed *xembed);
 
+/* The panel's orientation, which apps read to lay out their icons */
+void            shopno_qs_xembed_set_orientation (ShopnoQsXembed *xembed,
+                                                  GtkOrientation  orientation);
+
 G_END_DECLS
 
 #endif /* !__SHOPNO_QS_XEMBED_H__ */

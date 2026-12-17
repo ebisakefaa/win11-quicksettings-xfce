@@ -30,7 +30,10 @@
 #include "shopno-qs-xembed.h"
 
 #define OPCODE_REQUEST_DOCK    0
+
+/* _NET_SYSTEM_TRAY_ORIENTATION values */
 #define ORIENTATION_HORIZONTAL 0
+#define ORIENTATION_VERTICAL   1
 
 enum
 {
@@ -42,10 +45,11 @@ struct _ShopnoQsXembed
 {
   GObject    __parent__;
 
-  GtkWidget *invisible;
-  GdkAtom    selection_atom;
-  Atom       opcode_atom;
-  gboolean   owns;
+  GtkWidget     *invisible;
+  GdkAtom        selection_atom;
+  Atom           opcode_atom;
+  gboolean       owns;
+  GtkOrientation orientation;
 };
 
 static guint signals[N_SIGNALS];
@@ -134,9 +138,7 @@ shopno_qs_xembed_register (ShopnoQsXembed *self,
   XClientMessageEvent  xevent;
   Window               root;
 
-  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-  name = g_strdup_printf ("_NET_SYSTEM_TRAY_S%d", gdk_screen_get_number (screen));
-  G_GNUC_END_IGNORE_DEPRECATIONS
+  name = g_strdup_printf ("_NET_SYSTEM_TRAY_S%d", gdk_x11_screen_get_screen_number (screen));
   self->selection_atom = gdk_atom_intern (name, FALSE);
   g_free (name);
 
@@ -156,7 +158,9 @@ shopno_qs_xembed_register (ShopnoQsXembed *self,
     visual = gdk_screen_get_system_visual (screen);
   shopno_qs_xembed_set_cardinal (window, "_NET_SYSTEM_TRAY_VISUAL",
                                  XVisualIDFromVisual (GDK_VISUAL_XVISUAL (visual)));
-  shopno_qs_xembed_set_cardinal (window, "_NET_SYSTEM_TRAY_ORIENTATION", ORIENTATION_HORIZONTAL);
+  shopno_qs_xembed_set_cardinal (window, "_NET_SYSTEM_TRAY_ORIENTATION",
+                                 self->orientation == GTK_ORIENTATION_VERTICAL
+                                 ? ORIENTATION_VERTICAL : ORIENTATION_HORIZONTAL);
 
   timestamp = gdk_x11_get_server_time (window);
   if (!gdk_selection_owner_set_for_display (display, window, self->selection_atom, timestamp, TRUE))
@@ -211,6 +215,7 @@ shopno_qs_xembed_class_init (ShopnoQsXembedClass *klass)
 static void
 shopno_qs_xembed_init (ShopnoQsXembed *self)
 {
+  self->orientation = GTK_ORIENTATION_HORIZONTAL;
 }
 
 
@@ -238,4 +243,25 @@ shopno_qs_xembed_get_owns (ShopnoQsXembed *xembed)
   g_return_val_if_fail (SHOPNO_IS_QS_XEMBED (xembed), FALSE);
 
   return xembed->owns;
+}
+
+
+
+void
+shopno_qs_xembed_set_orientation (ShopnoQsXembed *xembed,
+                                  GtkOrientation  orientation)
+{
+  g_return_if_fail (SHOPNO_IS_QS_XEMBED (xembed));
+
+  if (xembed->orientation == orientation)
+    return;
+
+  xembed->orientation = orientation;
+
+  /* Apps read it when they dock, and watch it for changes */
+  if (xembed->invisible != NULL)
+    shopno_qs_xembed_set_cardinal (gtk_widget_get_window (xembed->invisible),
+                                   "_NET_SYSTEM_TRAY_ORIENTATION",
+                                   orientation == GTK_ORIENTATION_VERTICAL
+                                   ? ORIENTATION_VERTICAL : ORIENTATION_HORIZONTAL);
 }
