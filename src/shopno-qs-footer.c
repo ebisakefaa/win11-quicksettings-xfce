@@ -161,6 +161,16 @@ shopno_qs_footer_attach (ShopnoQsWindow *window)
       g_free (command);
     }
 
+  button = gtk_toggle_button_new ();
+  gtk_container_add (GTK_CONTAINER (button), gtk_image_new_from_icon_name ("document-edit-symbolic", GTK_ICON_SIZE_BUTTON));
+  gtk_button_set_relief (GTK_BUTTON (button), GTK_RELIEF_NONE);
+  gtk_widget_set_valign (button, GTK_ALIGN_CENTER);
+  gtk_widget_set_tooltip_text (button, _("Edit quick settings"));
+  g_object_bind_property (window, "edit-mode", button, "active",
+                          G_BINDING_BIDIRECTIONAL | G_BINDING_SYNC_CREATE);
+  gtk_widget_show_all (button);
+  shopno_qs_window_add_footer (window, button, TRUE);
+
   g_signal_connect_swapped (footer->battery, "changed", G_CALLBACK (footer_update_battery), footer);
   footer_update_battery (footer);
 }

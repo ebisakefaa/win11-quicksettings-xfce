@@ -14,13 +14,15 @@
 
 #include "config.h"
 
+#include <string.h>
+
 #include <glib/gi18n-lib.h>
 
 #include "shopno-qs-features.h"
 #include "shopno-qs-window.h"
 
 /* Width of the flyout at 100% scale, as on Windows 11 */
-#define WINDOW_WIDTH 360
+#define WINDOW_WIDTH 372
 #define TILE_COLUMNS 3
 
 /* Detail pages grow up to this height, then scroll */
@@ -34,6 +36,10 @@
 
 #define TILE_ID_KEY "shopno-qs-tile-id"
 #define TILE_ABSENT_KEY "shopno-qs-tile-absent"
+#define TILE_INDEX_KEY  "win11-qs-tile-index"
+#define TILE_COVER_KEY  "win11-qs-tile-cover"
+#define TILE_BADGE_KEY  "win11-qs-tile-badge"
+#define TILE_PAGE_STEP_DEFAULT 182
 
 /* Window roles, matched by the picom rules shipped in extras/picom */
 #define ROLE_PLAIN "win11-quicksettings"
@@ -48,6 +54,7 @@ enum
 {
   PROP_0,
   PROP_SETTINGS,
+  PROP_EDIT_MODE,
   N_PROPERTIES
 };
 
@@ -60,7 +67,22 @@ struct _ShopnoQsWindow
   GtkWidget        *frame;
   GtkWidget        *stack;
   GtkWidget        *main_page;
+  GtkWidget        *edit_bar;
+  GtkWidget        *swatch_blue;
+  GtkWidget        *swatch_orange;
+  GtkWidget        *swatch_gtk;
+  GtkWidget        *tiles_row;
+  GtkWidget        *tiles_scroll;
   GtkWidget        *tiles;
+  GtkWidget        *pager_box;
+  GtkWidget        *pager_up;
+  GtkWidget        *pager_dots;
+  GtkWidget        *pager_down;
+  gboolean          edit_mode;
+  gint              tile_count;
+  gint              tile_row_step;
+  gint              current_page;
+  guint             pager_idle_id;
   GtkWidget        *sliders;
   GtkWidget        *footer;
   GtkWidget        *footer_start;
@@ -181,6 +203,417 @@ shopno_qs_window_update_blur (ShopnoQsWindow *self)
 
 
 /* Hidden tiles leave no gap: the flow box moves the others up */
+
+static const GtkTargetEntry tile_drag_targets[] =
+{
+  { (gchar *) "text/x-win11-qs-tile", GTK_TARGET_SAME_APP, 0 }
+};
+
+static void shopno_qs_window_update_hidden_tiles (ShopnoQsWindow *self);
+static void shopno_qs_window_queue_pager_update  (ShopnoQsWindow *self);
+
+
+static void
+shopno_qs_window_update_accent (ShopnoQsWindow *self)
+{
+  GtkStyleContext *ctx = gtk_widget_get_style_context (GTK_WIDGET (self));
+  const gchar     *accent = shopno_qs_settings_get_accent_color (self->settings);
+
+  gtk_style_context_remove_class (ctx, "accent-orange");
+  gtk_style_context_remove_class (ctx, "accent-gtk");
+
+  if (g_strcmp0 (accent, SHOPNO_QS_ACCENT_ORANGE) == 0)
+    gtk_style_context_add_class (ctx, "accent-orange");
+  else if (g_strcmp0 (accent, SHOPNO_QS_ACCENT_GTK) == 0)
+    gtk_style_context_add_class (ctx, "accent-gtk");
+
+  if (self->swatch_blue != NULL)
+    {
+      GtkStyleContext *cb = gtk_widget_get_style_context (self->swatch_blue);
+      GtkStyleContext *co = gtk_widget_get_style_context (self->swatch_orange);
+      GtkStyleContext *cg = gtk_widget_get_style_context (self->swatch_gtk);
+
+      gtk_style_context_remove_class (cb, "active");
+      gtk_style_context_remove_class (co, "active");
+      gtk_style_context_remove_class (cg, "active");
+
+      if (g_strcmp0 (accent, SHOPNO_QS_ACCENT_ORANGE) == 0)
+        gtk_style_context_add_class (co, "active");
+      else if (g_strcmp0 (accent, SHOPNO_QS_ACCENT_GTK) == 0)
+        gtk_style_context_add_class (cg, "active");
+      else
+        gtk_style_context_add_class (cb, "active");
+    }
+}
+
+
+static gint
+shopno_qs_window_find_in_order (const gchar * const *order,
+                                const gchar         *id)
+{
+  if (order == NULL || id == NULL)
+    return -1;
+  for (gint i = 0; order[i] != NULL; i++)
+    if (g_strcmp0 (order[i], id) == 0)
+      return i;
+  return -1;
+}
+
+
+static gint
+shopno_qs_window_tile_sort (GtkFlowBoxChild *a,
+                            GtkFlowBoxChild *b,
+                            gpointer         user_data)
+{
+  ShopnoQsWindow      *self = SHOPNO_QS_WINDOW (user_data);
+  const gchar * const *order = shopno_qs_settings_get_tile_order (self->settings);
+  const gchar         *id_a = g_object_get_data (G_OBJECT (a), TILE_ID_KEY);
+  const gchar         *id_b = g_object_get_data (G_OBJECT (b), TILE_ID_KEY);
+  gint                 pos_a = shopno_qs_window_find_in_order (order, id_a);
+  gint                 pos_b = shopno_qs_window_find_in_order (order, id_b);
+  gint                 idx_a;
+  gint                 idx_b;
+
+  if (pos_a >= 0 && pos_b >= 0)
+    return pos_a - pos_b;
+  if (pos_a >= 0)
+    return -1;
+  if (pos_b >= 0)
+    return 1;
+
+  idx_a = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (a), TILE_INDEX_KEY));
+  idx_b = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (b), TILE_INDEX_KEY));
+  return idx_a - idx_b;
+}
+
+
+static void
+shopno_qs_window_update_tile_order (ShopnoQsWindow *self)
+{
+  gtk_flow_box_invalidate_sort (GTK_FLOW_BOX (self->tiles));
+  shopno_qs_window_queue_pager_update (self);
+}
+
+
+static void
+shopno_qs_window_scroll_to_page (ShopnoQsWindow *self,
+                                 gint            page)
+{
+  GtkAdjustment *vadj = gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (self->tiles_scroll));
+  gdouble        upper = gtk_adjustment_get_upper (vadj);
+  gdouble        psize = gtk_adjustment_get_page_size (vadj);
+  gdouble        max_val = MAX (0.0, upper - psize);
+  gdouble        step = (self->tile_row_step > 0) ? (2.0 * self->tile_row_step) : TILE_PAGE_STEP_DEFAULT;
+  gdouble        target = CLAMP ((gdouble) page * step, 0.0, max_val);
+
+  gtk_adjustment_set_value (vadj, target);
+}
+
+
+static void
+shopno_qs_window_pager_dot_clicked (GtkWidget      *dot,
+                                    ShopnoQsWindow *self)
+{
+  gint page = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (dot), "qs-page-index"));
+  shopno_qs_window_scroll_to_page (self, page);
+}
+
+
+static void
+shopno_qs_window_pager_up_clicked (ShopnoQsWindow *self)
+{
+  if (self->current_page > 0)
+    shopno_qs_window_scroll_to_page (self, self->current_page - 1);
+}
+
+
+static void
+shopno_qs_window_pager_down_clicked (ShopnoQsWindow *self)
+{
+  shopno_qs_window_scroll_to_page (self, self->current_page + 1);
+}
+
+
+static gboolean
+shopno_qs_window_update_pager_idle (gpointer user_data)
+{
+  ShopnoQsWindow *self = SHOPNO_QS_WINDOW (user_data);
+  GtkAdjustment  *vadj;
+  gint            visible_count = 0;
+  gint            first_h = 0;
+  gint            row_spacing;
+  gint            n_rows;
+  gint            n_pages;
+  gint            page_size_target;
+  gint            current_max;
+  gint            current_page = 0;
+  gint            idx = 0;
+  gdouble         val, upper, psize;
+  GList          *dot_children;
+  gint            dot_count;
+
+  self->pager_idle_id = 0;
+
+  if (self->tiles == NULL || self->tiles_scroll == NULL || self->pager_box == NULL)
+    return G_SOURCE_REMOVE;
+
+  for (gint i = 0; ; i++)
+    {
+      GtkFlowBoxChild *child = gtk_flow_box_get_child_at_index (GTK_FLOW_BOX (self->tiles), i);
+      if (child == NULL)
+        break;
+      if (!gtk_widget_get_visible (GTK_WIDGET (child)))
+        continue;
+      if (first_h == 0)
+        gtk_widget_get_preferred_height (GTK_WIDGET (child), NULL, &first_h);
+      visible_count++;
+    }
+
+  if (first_h <= 0)
+    first_h = 84;
+
+  row_spacing = (gint) gtk_flow_box_get_row_spacing (GTK_FLOW_BOX (self->tiles));
+  self->tile_row_step = first_h + row_spacing;
+  page_size_target = 2 * first_h + row_spacing;
+  current_max = gtk_scrolled_window_get_max_content_height (GTK_SCROLLED_WINDOW (self->tiles_scroll));
+  if (current_max != page_size_target)
+    gtk_scrolled_window_set_max_content_height (GTK_SCROLLED_WINDOW (self->tiles_scroll), page_size_target);
+
+  n_rows = (visible_count + TILE_COLUMNS - 1) / TILE_COLUMNS;
+  n_pages = (n_rows + 1) / 2;
+
+  if (n_pages <= 1)
+    {
+      self->current_page = 0;
+      gtk_widget_hide (self->pager_box);
+      return G_SOURCE_REMOVE;
+    }
+
+  gtk_widget_show (self->pager_box);
+
+  dot_children = gtk_container_get_children (GTK_CONTAINER (self->pager_dots));
+  dot_count = (gint) g_list_length (dot_children);
+  if (dot_count != n_pages)
+    {
+      for (GList *l = dot_children; l != NULL; l = l->next)
+        gtk_widget_destroy (GTK_WIDGET (l->data));
+      g_list_free (dot_children);
+
+      for (gint p = 0; p < n_pages; p++)
+        {
+          GtkWidget *dot = gtk_button_new ();
+          gtk_button_set_relief (GTK_BUTTON (dot), GTK_RELIEF_NONE);
+          gtk_widget_set_can_focus (dot, FALSE);
+          gtk_widget_set_halign (dot, GTK_ALIGN_CENTER);
+          gtk_style_context_add_class (gtk_widget_get_style_context (dot), "qs-pager-dot");
+          g_object_set_data (G_OBJECT (dot), "qs-page-index", GINT_TO_POINTER (p));
+          g_signal_connect (dot, "clicked", G_CALLBACK (shopno_qs_window_pager_dot_clicked), self);
+          gtk_box_pack_start (GTK_BOX (self->pager_dots), dot, FALSE, FALSE, 0);
+          gtk_widget_show (dot);
+        }
+      dot_children = gtk_container_get_children (GTK_CONTAINER (self->pager_dots));
+    }
+
+  vadj = gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (self->tiles_scroll));
+  val = gtk_adjustment_get_value (vadj);
+  upper = gtk_adjustment_get_upper (vadj);
+  psize = gtk_adjustment_get_page_size (vadj);
+
+  if (self->tile_row_step > 0)
+    {
+      gdouble step = 2.0 * self->tile_row_step;
+      if (psize > 0.0 && upper > psize && val >= upper - psize - 4.0)
+        current_page = n_pages - 1;
+      else
+        current_page = CLAMP ((gint) ((val + step * 0.45) / step), 0, n_pages - 1);
+    }
+
+  self->current_page = current_page;
+
+  for (GList *l = dot_children; l != NULL; l = l->next, idx++)
+    {
+      GtkStyleContext *ctx = gtk_widget_get_style_context (GTK_WIDGET (l->data));
+      if (idx == current_page)
+        gtk_style_context_add_class (ctx, "active");
+      else
+        gtk_style_context_remove_class (ctx, "active");
+    }
+  g_list_free (dot_children);
+
+  gtk_widget_set_sensitive (self->pager_up, current_page > 0);
+  gtk_widget_set_sensitive (self->pager_down, current_page < n_pages - 1);
+
+  return G_SOURCE_REMOVE;
+}
+
+
+static void
+shopno_qs_window_queue_pager_update (ShopnoQsWindow *self)
+{
+  if (self->pager_idle_id == 0)
+    self->pager_idle_id = g_idle_add (shopno_qs_window_update_pager_idle, self);
+}
+
+
+static void
+shopno_qs_window_accent_clicked (GtkWidget      *button,
+                                 ShopnoQsWindow *self)
+{
+  const gchar *accent = g_object_get_data (G_OBJECT (button), "qs-accent-id");
+  shopno_qs_settings_set_accent_color (self->settings, accent);
+}
+
+
+static void
+shopno_qs_window_reset_layout (ShopnoQsWindow *self)
+{
+  const gchar *empty[] = { NULL };
+  g_object_set (self->settings,
+                "hidden-tiles", empty,
+                "tile-order", empty,
+                NULL);
+}
+
+
+static void
+shopno_qs_window_edit_done_clicked (ShopnoQsWindow *self)
+{
+  shopno_qs_window_set_edit_mode (self, FALSE);
+}
+
+
+static void
+shopno_qs_window_tile_cover_clicked (GtkWidget      *cover,
+                                     ShopnoQsWindow *self)
+{
+  const gchar *id;
+  gboolean     hidden;
+
+  if (!self->edit_mode)
+    return;
+
+  id = g_object_get_data (G_OBJECT (cover), TILE_ID_KEY);
+  if (id == NULL)
+    return;
+
+  hidden = shopno_qs_settings_is_tile_hidden (self->settings, id);
+  shopno_qs_settings_set_tile_hidden (self->settings, id, !hidden);
+}
+
+
+static void
+shopno_qs_window_tile_drag_data_get (GtkWidget        *widget,
+                                     GdkDragContext   *context,
+                                     GtkSelectionData *data,
+                                     guint             info,
+                                     guint             time,
+                                     gpointer          user_data)
+{
+  const gchar *id = g_object_get_data (G_OBJECT (widget), TILE_ID_KEY);
+
+  if (id != NULL)
+    gtk_selection_data_set (data,
+                            gtk_selection_data_get_target (data),
+                            8,
+                            (const guchar *) id,
+                            (gint) strlen (id) + 1);
+}
+
+
+static gboolean
+shopno_qs_window_tile_drag_motion (GtkWidget      *widget,
+                                   GdkDragContext *context,
+                                   gint            x,
+                                   gint            y,
+                                   guint           time,
+                                   gpointer        user_data)
+{
+  GtkWidget *child = GTK_WIDGET (user_data);
+  gtk_style_context_add_class (gtk_widget_get_style_context (child), "qs-tile-drag-hover");
+  gdk_drag_status (context, GDK_ACTION_MOVE, time);
+  return TRUE;
+}
+
+
+static void
+shopno_qs_window_tile_drag_leave (GtkWidget      *widget,
+                                  GdkDragContext *context,
+                                  guint           time,
+                                  gpointer        user_data)
+{
+  GtkWidget *child = GTK_WIDGET (user_data);
+  gtk_style_context_remove_class (gtk_widget_get_style_context (child), "qs-tile-drag-hover");
+}
+
+
+static void
+shopno_qs_window_tile_drag_data_received (GtkWidget        *widget,
+                                          GdkDragContext   *context,
+                                          gint              x,
+                                          gint              y,
+                                          GtkSelectionData *data,
+                                          guint             info,
+                                          guint             time,
+                                          gpointer          user_data)
+{
+  ShopnoQsWindow *self = SHOPNO_QS_WINDOW (user_data);
+  const guchar   *raw = gtk_selection_data_get_data (data);
+  gint            len = gtk_selection_data_get_length (data);
+  const gchar    *dst_id = g_object_get_data (G_OBJECT (widget), TILE_ID_KEY);
+  gchar          *src_id = NULL;
+  GPtrArray      *order = NULL;
+  gint            src_idx = -1;
+  gint            dst_idx = -1;
+  gboolean        ok = FALSE;
+
+  if (raw == NULL || len <= 0 || dst_id == NULL)
+    {
+      gtk_drag_finish (context, FALSE, FALSE, time);
+      return;
+    }
+
+  src_id = g_strndup ((const gchar *) raw, (gsize) len);
+  if (*src_id == '\0' || g_strcmp0 (src_id, dst_id) == 0)
+    {
+      g_free (src_id);
+      gtk_drag_finish (context, FALSE, FALSE, time);
+      return;
+    }
+
+  order = g_ptr_array_new ();
+  for (gint i = 0; ; i++)
+    {
+      GtkFlowBoxChild *child = gtk_flow_box_get_child_at_index (GTK_FLOW_BOX (self->tiles), i);
+      const gchar     *id;
+
+      if (child == NULL)
+        break;
+      id = g_object_get_data (G_OBJECT (child), TILE_ID_KEY);
+      if (id == NULL)
+        continue;
+      if (g_strcmp0 (id, src_id) == 0)
+        src_idx = (gint) order->len;
+      if (g_strcmp0 (id, dst_id) == 0)
+        dst_idx = (gint) order->len;
+      g_ptr_array_add (order, (gpointer) id);
+    }
+
+  if (src_idx >= 0 && dst_idx >= 0 && src_idx != dst_idx)
+    {
+      gpointer moved = g_ptr_array_index (order, src_idx);
+      g_ptr_array_remove_index (order, src_idx);
+      g_ptr_array_insert (order, dst_idx, moved);
+      g_ptr_array_add (order, NULL);
+      shopno_qs_settings_set_tile_order (self->settings, (const gchar * const *) order->pdata);
+      ok = TRUE;
+    }
+
+  g_ptr_array_free (order, TRUE);
+  g_free (src_id);
+  gtk_drag_finish (context, ok, FALSE, time);
+}
+
+
 static void
 shopno_qs_window_update_hidden_tiles (ShopnoQsWindow *self)
 {
@@ -188,14 +621,39 @@ shopno_qs_window_update_hidden_tiles (ShopnoQsWindow *self)
 
   for (GList *l = children; l != NULL; l = l->next)
     {
-      const gchar *id = g_object_get_data (G_OBJECT (l->data), TILE_ID_KEY);
+      GtkWidget       *child = GTK_WIDGET (l->data);
+      const gchar     *id = g_object_get_data (G_OBJECT (child), TILE_ID_KEY);
+      gboolean         absent = g_object_get_data (G_OBJECT (child), TILE_ABSENT_KEY) != NULL;
+      gboolean         hidden = shopno_qs_settings_is_tile_hidden (self->settings, id);
+      GtkWidget       *cover = g_object_get_data (G_OBJECT (child), TILE_COVER_KEY);
+      GtkWidget       *badge = g_object_get_data (G_OBJECT (child), TILE_BADGE_KEY);
+      GtkStyleContext *ctx = gtk_widget_get_style_context (child);
 
-      gtk_widget_set_visible (l->data,
-                              g_object_get_data (G_OBJECT (l->data), TILE_ABSENT_KEY) == NULL
-                              && !shopno_qs_settings_is_tile_hidden (self->settings, id));
+      if (self->edit_mode && hidden)
+        gtk_style_context_add_class (ctx, "qs-tile-hidden-edit");
+      else
+        gtk_style_context_remove_class (ctx, "qs-tile-hidden-edit");
+
+      if (self->edit_mode)
+        {
+          gtk_widget_set_visible (child, !absent);
+          if (cover != NULL)
+            gtk_widget_set_visible (cover, TRUE);
+          if (badge != NULL)
+            gtk_image_set_from_icon_name (GTK_IMAGE (badge),
+                                          hidden ? "list-add-symbolic" : "view-conceal-symbolic",
+                                          GTK_ICON_SIZE_MENU);
+        }
+      else
+        {
+          gtk_widget_set_visible (child, !absent && !hidden);
+          if (cover != NULL)
+            gtk_widget_set_visible (cover, FALSE);
+        }
     }
 
   g_list_free (children);
+  shopno_qs_window_queue_pager_update (self);
 }
 
 
@@ -367,6 +825,7 @@ shopno_qs_window_hide (GtkWidget *widget)
   shopno_qs_window_ungrab (self);
 
   GTK_WIDGET_CLASS (shopno_qs_window_parent_class)->hide (widget);
+  shopno_qs_window_set_edit_mode (self, FALSE);
 
   /* Open on the main page next time, like Windows does */
   gtk_stack_set_visible_child_full (GTK_STACK (self->stack), "main", GTK_STACK_TRANSITION_TYPE_NONE);
@@ -425,6 +884,8 @@ shopno_qs_window_key_press_event (GtkWidget   *widget,
       /* Step back to the main page first, then close */
       if (g_strcmp0 (gtk_stack_get_visible_child_name (GTK_STACK (self->stack)), "main") != 0)
         shopno_qs_window_show_main (self);
+      else if (self->edit_mode)
+        shopno_qs_window_set_edit_mode (self, FALSE);
       else
         gtk_widget_hide (widget);
 
@@ -472,6 +933,28 @@ shopno_qs_window_focus_out_event (GtkWidget     *widget,
  */
 
 static void
+shopno_qs_window_get_property (GObject    *object,
+                               guint       prop_id,
+                               GValue     *value,
+                               GParamSpec *pspec)
+{
+  ShopnoQsWindow *self = SHOPNO_QS_WINDOW (object);
+
+  switch (prop_id)
+    {
+    case PROP_EDIT_MODE:
+      g_value_set_boolean (value, self->edit_mode);
+      break;
+
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
+      break;
+    }
+}
+
+
+
+static void
 shopno_qs_window_set_property (GObject      *object,
                                guint         prop_id,
                                const GValue *value,
@@ -483,6 +966,10 @@ shopno_qs_window_set_property (GObject      *object,
     {
     case PROP_SETTINGS:
       self->settings = g_value_dup_object (value);
+      break;
+
+    case PROP_EDIT_MODE:
+      shopno_qs_window_set_edit_mode (self, g_value_get_boolean (value));
       break;
 
     default:
@@ -507,6 +994,12 @@ shopno_qs_window_constructed (GObject *object)
                             G_CALLBACK (shopno_qs_window_update_blur), self);
   g_signal_connect_swapped (self->settings, "notify::hidden-tiles",
                             G_CALLBACK (shopno_qs_window_update_hidden_tiles), self);
+  g_signal_connect_swapped (self->settings, "notify::tile-order",
+                            G_CALLBACK (shopno_qs_window_update_tile_order), self);
+  g_signal_connect_swapped (self->settings, "notify::accent-color",
+                            G_CALLBACK (shopno_qs_window_update_accent), self);
+  gtk_flow_box_set_sort_func (GTK_FLOW_BOX (self->tiles), shopno_qs_window_tile_sort, self, NULL);
+  shopno_qs_window_update_accent (self);
   shopno_qs_window_update_blur (self);
 
   shopno_qs_features_attach (self);
@@ -520,6 +1013,12 @@ shopno_qs_window_dispose (GObject *object)
   ShopnoQsWindow *self = SHOPNO_QS_WINDOW (object);
 
   shopno_qs_window_ungrab (self);
+
+  if (self->pager_idle_id != 0)
+    {
+      g_source_remove (self->pager_idle_id);
+      self->pager_idle_id = 0;
+    }
 
   if (self->settings != NULL)
     {
@@ -538,6 +1037,7 @@ shopno_qs_window_class_init (ShopnoQsWindowClass *klass)
   GObjectClass   *gobject_class = G_OBJECT_CLASS (klass);
   GtkWidgetClass *widget_class = GTK_WIDGET_CLASS (klass);
 
+  gobject_class->get_property = shopno_qs_window_get_property;
   gobject_class->set_property = shopno_qs_window_set_property;
   gobject_class->constructed = shopno_qs_window_constructed;
   gobject_class->dispose = shopno_qs_window_dispose;
@@ -554,6 +1054,10 @@ shopno_qs_window_class_init (ShopnoQsWindowClass *klass)
   properties[PROP_SETTINGS] =
     g_param_spec_object ("settings", NULL, NULL, SHOPNO_TYPE_QS_SETTINGS,
                          G_PARAM_WRITABLE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
+
+  properties[PROP_EDIT_MODE] =
+    g_param_spec_boolean ("edit-mode", NULL, NULL, FALSE,
+                          G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
 
   g_object_class_install_properties (gobject_class, N_PROPERTIES, properties);
 }
@@ -604,16 +1108,120 @@ shopno_qs_window_init (ShopnoQsWindow *self)
 
   /* Quick action tiles, three to a row. A flow box reflows when tiles
    * are hidden. */
-  self->tiles = gtk_flow_box_new ();
-  gtk_flow_box_set_homogeneous (GTK_FLOW_BOX (self->tiles), TRUE);
-  gtk_flow_box_set_min_children_per_line (GTK_FLOW_BOX (self->tiles), TILE_COLUMNS);
-  gtk_flow_box_set_max_children_per_line (GTK_FLOW_BOX (self->tiles), TILE_COLUMNS);
-  gtk_flow_box_set_selection_mode (GTK_FLOW_BOX (self->tiles), GTK_SELECTION_NONE);
-  gtk_flow_box_set_activate_on_single_click (GTK_FLOW_BOX (self->tiles), FALSE);
-  gtk_flow_box_set_column_spacing (GTK_FLOW_BOX (self->tiles), 12);
-  gtk_flow_box_set_row_spacing (GTK_FLOW_BOX (self->tiles), 22);
-  gtk_style_context_add_class (gtk_widget_get_style_context (self->tiles), "shopno-qs-tiles");
-  gtk_box_pack_start (GTK_BOX (self->main_page), self->tiles, FALSE, FALSE, 0);
+  {
+    GtkWidget     *edit_label;
+    GtkWidget     *spacer;
+    GtkWidget     *reset_btn;
+    GtkWidget     *done_btn;
+    GtkAdjustment *vadj;
+
+    self->edit_bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+    gtk_style_context_add_class (gtk_widget_get_style_context (self->edit_bar), "qs-edit-bar");
+    edit_label = gtk_label_new (_("Edit layout"));
+    gtk_style_context_add_class (gtk_widget_get_style_context (edit_label), "qs-edit-bar-label");
+    gtk_widget_set_tooltip_text (self->edit_bar, _("Drag tiles to reorder. Click a tile to hide or show it."));
+    gtk_box_pack_start (GTK_BOX (self->edit_bar), edit_label, FALSE, FALSE, 0);
+
+    spacer = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+    gtk_widget_set_hexpand (spacer, TRUE);
+    gtk_box_pack_start (GTK_BOX (self->edit_bar), spacer, TRUE, TRUE, 0);
+
+    self->swatch_blue = gtk_button_new ();
+    gtk_widget_set_tooltip_text (self->swatch_blue, _("Windows 11 Blue"));
+    gtk_widget_set_valign (self->swatch_blue, GTK_ALIGN_CENTER);
+    gtk_style_context_add_class (gtk_widget_get_style_context (self->swatch_blue), "qs-accent-swatch");
+    gtk_style_context_add_class (gtk_widget_get_style_context (self->swatch_blue), "blue");
+    g_object_set_data (G_OBJECT (self->swatch_blue), "qs-accent-id", (gpointer) SHOPNO_QS_ACCENT_WIN11_BLUE);
+    g_signal_connect (self->swatch_blue, "clicked", G_CALLBACK (shopno_qs_window_accent_clicked), self);
+    gtk_box_pack_start (GTK_BOX (self->edit_bar), self->swatch_blue, FALSE, FALSE, 0);
+
+    self->swatch_orange = gtk_button_new ();
+    gtk_widget_set_tooltip_text (self->swatch_orange, _("Orange (#e95420)"));
+    gtk_widget_set_valign (self->swatch_orange, GTK_ALIGN_CENTER);
+    gtk_style_context_add_class (gtk_widget_get_style_context (self->swatch_orange), "qs-accent-swatch");
+    gtk_style_context_add_class (gtk_widget_get_style_context (self->swatch_orange), "orange");
+    g_object_set_data (G_OBJECT (self->swatch_orange), "qs-accent-id", (gpointer) SHOPNO_QS_ACCENT_ORANGE);
+    g_signal_connect (self->swatch_orange, "clicked", G_CALLBACK (shopno_qs_window_accent_clicked), self);
+    gtk_box_pack_start (GTK_BOX (self->edit_bar), self->swatch_orange, FALSE, FALSE, 0);
+
+    self->swatch_gtk = gtk_button_new ();
+    gtk_widget_set_tooltip_text (self->swatch_gtk, _("GTK Theme Accent"));
+    gtk_widget_set_valign (self->swatch_gtk, GTK_ALIGN_CENTER);
+    gtk_style_context_add_class (gtk_widget_get_style_context (self->swatch_gtk), "qs-accent-swatch");
+    gtk_style_context_add_class (gtk_widget_get_style_context (self->swatch_gtk), "gtk");
+    g_object_set_data (G_OBJECT (self->swatch_gtk), "qs-accent-id", (gpointer) SHOPNO_QS_ACCENT_GTK);
+    g_signal_connect (self->swatch_gtk, "clicked", G_CALLBACK (shopno_qs_window_accent_clicked), self);
+    gtk_box_pack_start (GTK_BOX (self->edit_bar), self->swatch_gtk, FALSE, FALSE, 0);
+
+    reset_btn = gtk_button_new_with_label (_("Reset"));
+    gtk_button_set_relief (GTK_BUTTON (reset_btn), GTK_RELIEF_NONE);
+    gtk_widget_set_tooltip_text (reset_btn, _("Restore default tile order and visibility"));
+    gtk_style_context_add_class (gtk_widget_get_style_context (reset_btn), "qs-edit-btn");
+    g_signal_connect_swapped (reset_btn, "clicked", G_CALLBACK (shopno_qs_window_reset_layout), self);
+    gtk_box_pack_start (GTK_BOX (self->edit_bar), reset_btn, FALSE, FALSE, 0);
+
+    done_btn = gtk_button_new_with_label (_("Done"));
+    gtk_style_context_add_class (gtk_widget_get_style_context (done_btn), "qs-edit-btn");
+    gtk_style_context_add_class (gtk_widget_get_style_context (done_btn), "suggested-action");
+    g_signal_connect_swapped (done_btn, "clicked", G_CALLBACK (shopno_qs_window_edit_done_clicked), self);
+    gtk_box_pack_start (GTK_BOX (self->edit_bar), done_btn, FALSE, FALSE, 0);
+
+    gtk_widget_show_all (self->edit_bar);
+    gtk_widget_set_no_show_all (self->edit_bar, TRUE);
+    gtk_widget_hide (self->edit_bar);
+    gtk_box_pack_start (GTK_BOX (self->main_page), self->edit_bar, FALSE, FALSE, 0);
+
+    self->tiles_row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+    gtk_box_pack_start (GTK_BOX (self->main_page), self->tiles_row, FALSE, FALSE, 0);
+
+    self->tiles_scroll = gtk_scrolled_window_new (NULL, NULL);
+    gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (self->tiles_scroll), GTK_POLICY_NEVER, GTK_POLICY_EXTERNAL);
+    gtk_scrolled_window_set_shadow_type (GTK_SCROLLED_WINDOW (self->tiles_scroll), GTK_SHADOW_NONE);
+    gtk_scrolled_window_set_propagate_natural_height (GTK_SCROLLED_WINDOW (self->tiles_scroll), TRUE);
+    gtk_scrolled_window_set_max_content_height (GTK_SCROLLED_WINDOW (self->tiles_scroll), TILE_PAGE_STEP_DEFAULT);
+    gtk_box_pack_start (GTK_BOX (self->tiles_row), self->tiles_scroll, TRUE, TRUE, 0);
+
+    self->tiles = gtk_flow_box_new ();
+    gtk_flow_box_set_homogeneous (GTK_FLOW_BOX (self->tiles), TRUE);
+    gtk_flow_box_set_min_children_per_line (GTK_FLOW_BOX (self->tiles), TILE_COLUMNS);
+    gtk_flow_box_set_max_children_per_line (GTK_FLOW_BOX (self->tiles), TILE_COLUMNS);
+    gtk_flow_box_set_selection_mode (GTK_FLOW_BOX (self->tiles), GTK_SELECTION_NONE);
+    gtk_flow_box_set_activate_on_single_click (GTK_FLOW_BOX (self->tiles), FALSE);
+    gtk_flow_box_set_column_spacing (GTK_FLOW_BOX (self->tiles), 12);
+    gtk_flow_box_set_row_spacing (GTK_FLOW_BOX (self->tiles), 14);
+    gtk_style_context_add_class (gtk_widget_get_style_context (self->tiles), "shopno-qs-tiles");
+    gtk_container_add (GTK_CONTAINER (self->tiles_scroll), self->tiles);
+
+    vadj = gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (self->tiles_scroll));
+    g_signal_connect_swapped (vadj, "value-changed", G_CALLBACK (shopno_qs_window_queue_pager_update), self);
+    g_signal_connect_swapped (vadj, "changed", G_CALLBACK (shopno_qs_window_queue_pager_update), self);
+
+    self->pager_box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);
+    gtk_widget_set_valign (self->pager_box, GTK_ALIGN_CENTER);
+    gtk_style_context_add_class (gtk_widget_get_style_context (self->pager_box), "qs-pager");
+
+    self->pager_up = gtk_button_new_from_icon_name ("pan-up-symbolic", GTK_ICON_SIZE_MENU);
+    gtk_button_set_relief (GTK_BUTTON (self->pager_up), GTK_RELIEF_NONE);
+    gtk_widget_set_can_focus (self->pager_up, FALSE);
+    gtk_style_context_add_class (gtk_widget_get_style_context (self->pager_up), "qs-pager-arrow");
+    g_signal_connect_swapped (self->pager_up, "clicked", G_CALLBACK (shopno_qs_window_pager_up_clicked), self);
+    gtk_box_pack_start (GTK_BOX (self->pager_box), self->pager_up, FALSE, FALSE, 0);
+
+    self->pager_dots = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);
+    gtk_box_pack_start (GTK_BOX (self->pager_box), self->pager_dots, FALSE, FALSE, 0);
+
+    self->pager_down = gtk_button_new_from_icon_name ("pan-down-symbolic", GTK_ICON_SIZE_MENU);
+    gtk_button_set_relief (GTK_BUTTON (self->pager_down), GTK_RELIEF_NONE);
+    gtk_widget_set_can_focus (self->pager_down, FALSE);
+    gtk_style_context_add_class (gtk_widget_get_style_context (self->pager_down), "qs-pager-arrow");
+    g_signal_connect_swapped (self->pager_down, "clicked", G_CALLBACK (shopno_qs_window_pager_down_clicked), self);
+    gtk_box_pack_start (GTK_BOX (self->pager_box), self->pager_down, FALSE, FALSE, 0);
+
+    gtk_widget_show_all (self->pager_box);
+    gtk_widget_set_no_show_all (self->pager_box, TRUE);
+    gtk_widget_hide (self->pager_box);
+    gtk_box_pack_start (GTK_BOX (self->tiles_row), self->pager_box, FALSE, FALSE, 0);
+  }
 
   self->sliders = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_style_context_add_class (gtk_widget_get_style_context (self->sliders), "shopno-qs-sliders");
@@ -688,15 +1296,54 @@ shopno_qs_window_add_tile (ShopnoQsWindow *window,
                            GtkWidget      *tile)
 {
   GtkWidget *child;
+  GtkWidget *overlay;
+  GtkWidget *cover;
+  GtkWidget *badge;
 
   g_return_if_fail (SHOPNO_IS_QS_WINDOW (window));
   g_return_if_fail (id != NULL);
 
-  /* The flow box child only places the tile; the tile handles focus */
   child = gtk_flow_box_child_new ();
   gtk_widget_set_can_focus (child, FALSE);
   g_object_set_data_full (G_OBJECT (child), TILE_ID_KEY, g_strdup (id), g_free);
-  gtk_container_add (GTK_CONTAINER (child), tile);
+  g_object_set_data (G_OBJECT (child), TILE_INDEX_KEY, GINT_TO_POINTER (window->tile_count++));
+
+  overlay = gtk_overlay_new ();
+  gtk_container_add (GTK_CONTAINER (overlay), tile);
+  gtk_widget_show (overlay);
+
+  cover = gtk_button_new ();
+  gtk_button_set_relief (GTK_BUTTON (cover), GTK_RELIEF_NONE);
+  gtk_widget_set_can_focus (cover, FALSE);
+  gtk_widget_set_halign (cover, GTK_ALIGN_FILL);
+  gtk_widget_set_valign (cover, GTK_ALIGN_FILL);
+  gtk_widget_set_tooltip_text (cover, _("Drag to reorder · Click to hide or show"));
+  gtk_style_context_add_class (gtk_widget_get_style_context (cover), "qs-tile-edit-cover");
+  g_object_set_data_full (G_OBJECT (cover), TILE_ID_KEY, g_strdup (id), g_free);
+
+  badge = gtk_image_new_from_icon_name ("view-conceal-symbolic", GTK_ICON_SIZE_MENU);
+  gtk_widget_set_halign (badge, GTK_ALIGN_END);
+  gtk_widget_set_valign (badge, GTK_ALIGN_START);
+  gtk_style_context_add_class (gtk_widget_get_style_context (badge), "qs-tile-edit-badge");
+  gtk_container_add (GTK_CONTAINER (cover), badge);
+  gtk_widget_show (badge);
+
+  gtk_drag_source_set (cover, GDK_BUTTON1_MASK, tile_drag_targets, G_N_ELEMENTS (tile_drag_targets), GDK_ACTION_MOVE);
+  gtk_drag_dest_set (cover, GTK_DEST_DEFAULT_ALL, tile_drag_targets, G_N_ELEMENTS (tile_drag_targets), GDK_ACTION_MOVE);
+  g_signal_connect (cover, "clicked", G_CALLBACK (shopno_qs_window_tile_cover_clicked), window);
+  g_signal_connect (cover, "drag-data-get", G_CALLBACK (shopno_qs_window_tile_drag_data_get), window);
+  g_signal_connect (cover, "drag-motion", G_CALLBACK (shopno_qs_window_tile_drag_motion), child);
+  g_signal_connect (cover, "drag-leave", G_CALLBACK (shopno_qs_window_tile_drag_leave), child);
+  g_signal_connect (cover, "drag-data-received", G_CALLBACK (shopno_qs_window_tile_drag_data_received), window);
+
+  gtk_widget_set_no_show_all (cover, TRUE);
+  gtk_widget_hide (cover);
+  gtk_overlay_add_overlay (GTK_OVERLAY (overlay), cover);
+
+  g_object_set_data (G_OBJECT (child), TILE_COVER_KEY, cover);
+  g_object_set_data (G_OBJECT (child), TILE_BADGE_KEY, badge);
+
+  gtk_container_add (GTK_CONTAINER (child), overlay);
   gtk_widget_show (child);
   gtk_widget_set_no_show_all (child, TRUE);
   gtk_container_add (GTK_CONTAINER (window->tiles), child);
@@ -717,6 +1364,8 @@ shopno_qs_window_set_tile_present (ShopnoQsWindow *window,
   g_return_if_fail (GTK_IS_WIDGET (tile));
 
   child = gtk_widget_get_parent (tile);
+  if (child != NULL && GTK_IS_OVERLAY (child))
+    child = gtk_widget_get_parent (child);
   g_return_if_fail (child != NULL && gtk_widget_get_parent (child) == window->tiles);
 
   g_object_set_data (G_OBJECT (child), TILE_ABSENT_KEY, present ? NULL : GINT_TO_POINTER (TRUE));
@@ -836,4 +1485,34 @@ shopno_qs_window_get_settings (ShopnoQsWindow *window)
   g_return_val_if_fail (SHOPNO_IS_QS_WINDOW (window), NULL);
 
   return window->settings;
+}
+
+
+gboolean
+shopno_qs_window_get_edit_mode (ShopnoQsWindow *window)
+{
+  g_return_val_if_fail (SHOPNO_IS_QS_WINDOW (window), FALSE);
+
+  return window->edit_mode;
+}
+
+
+
+void
+shopno_qs_window_set_edit_mode (ShopnoQsWindow *window,
+                                gboolean        edit_mode)
+{
+  g_return_if_fail (SHOPNO_IS_QS_WINDOW (window));
+
+  edit_mode = !!edit_mode;
+  if (window->edit_mode == edit_mode)
+    return;
+
+  window->edit_mode = edit_mode;
+  if (window->edit_bar != NULL)
+    gtk_widget_set_visible (window->edit_bar, edit_mode);
+  if (edit_mode)
+    shopno_qs_window_show_main (window);
+  shopno_qs_window_update_hidden_tiles (window);
+  g_object_notify_by_pspec (G_OBJECT (window), properties[PROP_EDIT_MODE]);
 }

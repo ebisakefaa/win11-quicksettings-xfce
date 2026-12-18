@@ -38,6 +38,10 @@ void       shopno_qs_window_set_grab_input (ShopnoQsWindow   *window,
 
 ShopnoQsSettings *shopno_qs_window_get_settings (ShopnoQsWindow *window);
 
+gboolean   shopno_qs_window_get_edit_mode  (ShopnoQsWindow   *window);
+void       shopno_qs_window_set_edit_mode  (ShopnoQsWindow   *window,
+                                            gboolean          edit_mode);
+
 /* Content, filled in by the feature modules */
 /* The id names the tile in the hidden-tiles setting */
 void       shopno_qs_window_add_tile       (ShopnoQsWindow   *window,
