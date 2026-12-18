@@ -125,7 +125,7 @@ win11_qs_airplane_attach (ShopnoQsWindow *window)
 
   self->tile = shopno_qs_tile_new ("airplane-mode-symbolic", _("Airplane mode"), FALSE);
   g_signal_connect_swapped (self->tile, "destroy", G_CALLBACK (airplane_teardown), self);
-  g_signal_connect_swapped (self->tile, "clicked", G_CALLBACK (airplane_clicked), self);
+  g_signal_connect_swapped (self->tile, "toggled", G_CALLBACK (airplane_clicked), self);
   shopno_qs_window_add_tile (window, WIN11_QS_TILE_AIRPLANE, self->tile);
 
   g_signal_connect_swapped (self->network, "changed", G_CALLBACK (airplane_update), self);

@@ -398,8 +398,8 @@ win11_qs_vpn_attach (ShopnoQsWindow *window)
 
   self->tile = shopno_qs_tile_new ("network-vpn-symbolic", _("VPN"), TRUE);
   g_signal_connect_swapped (self->tile, "destroy", G_CALLBACK (vpn_teardown), self);
-  g_signal_connect_swapped (self->tile, "clicked", G_CALLBACK (on_vpn_main_clicked), self);
-  g_signal_connect_swapped (self->tile, "details-clicked", G_CALLBACK (on_vpn_details_clicked), self);
+  g_signal_connect_swapped (self->tile, "toggled", G_CALLBACK (on_vpn_main_clicked), self);
+  g_signal_connect_swapped (self->tile, "details", G_CALLBACK (on_vpn_details_clicked), self);
   shopno_qs_window_add_tile (window, WIN11_QS_TILE_VPN, self->tile);
 
   page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);

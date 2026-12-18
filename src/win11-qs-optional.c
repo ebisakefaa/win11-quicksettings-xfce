@@ -56,7 +56,7 @@ attach_launcher_tile (ShopnoQsWindow      *window,
   else
     {
       g_object_set_data_full (G_OBJECT (tile), "qs-launch-path", path, g_free);
-      g_signal_connect (tile, "clicked", G_CALLBACK (on_launch_program_clicked), path);
+      g_signal_connect (tile, "toggled", G_CALLBACK (on_launch_program_clicked), path);
     }
 
   shopno_qs_window_add_tile (window, id, tile);
@@ -238,7 +238,7 @@ win11_qs_rotation_attach (ShopnoQsWindow *window)
   self->tile = shopno_qs_tile_new ("rotation-locked-symbolic", _("Rotation lock"), FALSE);
   shopno_qs_tile_set_available (SHOPNO_QS_TILE (self->tile), FALSE, _("No accelerometer detected"));
   g_signal_connect_swapped (self->tile, "destroy", G_CALLBACK (rotation_teardown), self);
-  g_signal_connect_swapped (self->tile, "clicked", G_CALLBACK (on_rotation_clicked), self);
+  g_signal_connect_swapped (self->tile, "toggled", G_CALLBACK (on_rotation_clicked), self);
   shopno_qs_window_add_tile (window, WIN11_QS_TILE_ROTATION, self->tile);
 
   g_bus_get (G_BUS_TYPE_SYSTEM, self->cancellable, on_rot_bus_ready, self);

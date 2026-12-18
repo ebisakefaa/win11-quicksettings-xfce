@@ -264,7 +264,7 @@ win11_qs_energy_attach (ShopnoQsWindow *window)
     shopno_qs_tile_set_icon_name (SHOPNO_QS_TILE (self->tile), "power-profile-power-saver-symbolic");
 
   g_signal_connect_swapped (self->tile, "destroy", G_CALLBACK (energy_teardown), self);
-  g_signal_connect_swapped (self->tile, "clicked", G_CALLBACK (energy_clicked), self);
+  g_signal_connect_swapped (self->tile, "toggled", G_CALLBACK (energy_clicked), self);
   shopno_qs_window_add_tile (window, WIN11_QS_TILE_ENERGY, self->tile);
 
   g_bus_get (G_BUS_TYPE_SYSTEM, self->cancellable, on_bus_ready, self);

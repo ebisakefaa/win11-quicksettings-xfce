@@ -166,8 +166,8 @@ win11_qs_accessibility_attach (ShopnoQsWindow *window)
 
   tile = shopno_qs_tile_new ("preferences-desktop-accessibility-symbolic", _("Accessibility"), TRUE);
   g_signal_connect_swapped (tile, "destroy", G_CALLBACK (access_teardown), self);
-  g_signal_connect_swapped (tile, "clicked", G_CALLBACK (on_access_open), self);
-  g_signal_connect_swapped (tile, "details-clicked", G_CALLBACK (on_access_open), self);
+  g_signal_connect_swapped (tile, "toggled", G_CALLBACK (on_access_open), self);
+  g_signal_connect_swapped (tile, "details", G_CALLBACK (on_access_open), self);
   shopno_qs_window_add_tile (window, WIN11_QS_TILE_ACCESSIBILITY, tile);
 
   page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);

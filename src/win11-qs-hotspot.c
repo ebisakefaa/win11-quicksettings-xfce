@@ -309,7 +309,7 @@ win11_qs_hotspot_attach (ShopnoQsWindow *window)
 
   self->tile = shopno_qs_tile_new ("network-wireless-hotspot-symbolic", _("Mobile hotspot"), FALSE);
   g_signal_connect_swapped (self->tile, "destroy", G_CALLBACK (hotspot_teardown), self);
-  g_signal_connect_swapped (self->tile, "clicked", G_CALLBACK (on_hotspot_clicked), self);
+  g_signal_connect_swapped (self->tile, "toggled", G_CALLBACK (on_hotspot_clicked), self);
   shopno_qs_window_add_tile (window, WIN11_QS_TILE_HOTSPOT, self->tile);
 
   nm_client_new_async (self->cancellable, on_hotspot_client_ready, self);

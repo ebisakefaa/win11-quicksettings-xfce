@@ -290,8 +290,8 @@ win11_qs_project_attach (ShopnoQsWindow *window)
 
   tile = shopno_qs_tile_new ("video-display-symbolic", _("Project"), TRUE);
   g_signal_connect_swapped (tile, "destroy", G_CALLBACK (project_teardown), self);
-  g_signal_connect_swapped (tile, "clicked", G_CALLBACK (on_project_open), self);
-  g_signal_connect_swapped (tile, "details-clicked", G_CALLBACK (on_project_open), self);
+  g_signal_connect_swapped (tile, "toggled", G_CALLBACK (on_project_open), self);
+  g_signal_connect_swapped (tile, "details", G_CALLBACK (on_project_open), self);
   shopno_qs_window_add_tile (window, WIN11_QS_TILE_PROJECT, tile);
 
   page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
