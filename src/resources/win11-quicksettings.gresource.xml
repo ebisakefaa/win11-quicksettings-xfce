@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/io/github/ebisakefaa/win11quicksettings">
+    <file>win11-quicksettings.css</file>
+  </gresource>
+</gresources>

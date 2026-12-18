@@ -36,8 +36,8 @@
 #define TILE_ABSENT_KEY "shopno-qs-tile-absent"
 
 /* Window roles, matched by the picom rules shipped in extras/picom */
-#define ROLE_PLAIN "shopno-quicksettings"
-#define ROLE_BLUR  "shopno-quicksettings-blur"
+#define ROLE_PLAIN "win11-quicksettings"
+#define ROLE_BLUR  "win11-quicksettings-blur"
 
 /* The pointer is often still grabbed by the panel button when the flyout
  * maps, so retry the seat grab a few times before giving up */
@@ -96,7 +96,7 @@ shopno_qs_window_load_css (GdkScreen *screen)
     return;
 
   provider = gtk_css_provider_new ();
-  gtk_css_provider_load_from_resource (provider, "/org/shopnoos/quicksettings/shopno-quicksettings.css");
+  gtk_css_provider_load_from_resource (provider, "/io/github/ebisakefaa/win11quicksettings/win11-quicksettings.css");
   gtk_style_context_add_provider_for_screen (screen,
                                              GTK_STYLE_PROVIDER (provider),
                                              GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);

@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feat/**']
   pull_request:
 
 jobs:
@@ -16,28 +16,49 @@ jobs:
         include:
           - name: Debian 13 (Xfce 4.20)
             image: debian:trixie
+            asan: false
+            upload: true
             install: >-
               apt-get update &&
               DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends
               build-essential meson ninja-build gettext pkg-config
-              libgtk-3-dev libxfce4panel-2.0-dev libxfce4ui-2-dev libxfce4util-dev libxfconf-0-dev libpulse-dev libnm-dev libx11-dev libxrandr-dev libdbusmenu-gtk3-dev
+              libgtk-3-dev libxfce4panel-2.0-dev libxfce4ui-2-dev libxfce4util-dev
+              libxfconf-0-dev libpulse-dev libnm-dev libx11-dev libxrandr-dev
+          - name: Debian 13 (ASan + UBSan)
+            image: debian:trixie
+            asan: true
+            upload: false
+            install: >-
+              apt-get update &&
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends
+              build-essential meson ninja-build gettext pkg-config
+              libgtk-3-dev libxfce4panel-2.0-dev libxfce4ui-2-dev libxfce4util-dev
+              libxfconf-0-dev libpulse-dev libnm-dev libx11-dev libxrandr-dev
           - name: Ubuntu 24.04 (Xfce 4.18)
             image: ubuntu:24.04
+            asan: false
+            upload: false
             install: >-
               apt-get update &&
               DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends
               build-essential meson ninja-build gettext pkg-config
-              libgtk-3-dev libxfce4panel-2.0-dev libxfce4ui-2-dev libxfce4util-dev libxfconf-0-dev libpulse-dev libnm-dev libx11-dev libxrandr-dev libdbusmenu-gtk3-dev
+              libgtk-3-dev libxfce4panel-2.0-dev libxfce4ui-2-dev libxfce4util-dev
+              libxfconf-0-dev libpulse-dev libnm-dev libx11-dev libxrandr-dev
           - name: Fedora
             image: fedora:latest
+            asan: false
+            upload: false
             install: >-
               dnf install -y gcc meson ninja-build gettext gtk3-devel
-              xfce4-panel-devel libxfce4ui-devel libxfce4util-devel xfconf-devel pulseaudio-libs-devel NetworkManager-libnm-devel libX11-devel libXrandr-devel libdbusmenu-gtk3-devel
+              xfce4-panel-devel libxfce4ui-devel libxfce4util-devel xfconf-devel
+              pulseaudio-libs-devel NetworkManager-libnm-devel libX11-devel libXrandr-devel
           - name: Arch Linux
             image: archlinux:latest
+            asan: false
+            upload: false
             install: >-
               pacman -Syu --noconfirm --needed base-devel meson gettext gtk3
-              xfce4-panel libxfce4ui libxfce4util xfconf libpulse libnm libx11 libxrandr libdbusmenu-gtk3
+              xfce4-panel libxfce4ui libxfce4util xfconf libpulse libnm libx11 libxrandr
 
     steps:
       - uses: actions/checkout@v4
@@ -46,10 +67,25 @@ jobs:
         run: ${{ matrix.install }}
 
       - name: Configure
-        run: meson setup build --prefix=/usr -Dwerror=true -Dpreview=true
+        run: |
+          if [ "${{ matrix.asan }}" = "true" ]; then
+            meson setup build --prefix=/usr -Db_sanitize=address,undefined -Dwerror=true -Dpreview=true
+          else
+            meson setup build --prefix=/usr -Dwerror=true -Dpreview=true
+          fi
 
       - name: Build
         run: meson compile -C build
 
-      - name: Install
+      - name: Install staging
+        if: matrix.asan == false
         run: DESTDIR="$PWD/staging" meson install -C build
+
+      - name: Upload build artifact
+        if: matrix.upload == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: win11-quicksettings-debian13
+          path: |
+            staging/usr/**
+            build/tools/win11-quicksettings-preview

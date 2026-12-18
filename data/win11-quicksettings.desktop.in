@@ -1,0 +1,9 @@
+[Xfce Panel]
+Type=X-XFCE-PanelPlugin
+Name=Win11 Quick Settings
+Comment=Windows 11 24H2-style quick settings: Wi-Fi, Bluetooth, VPN, power, brightness and volume
+Icon=win11-quicksettings
+X-XFCE-Module=win11-quicksettings
+X-XFCE-Internal=false
+X-XFCE-Unique=SCREEN
+X-XFCE-API=2.0

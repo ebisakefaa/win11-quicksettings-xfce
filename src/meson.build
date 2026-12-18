@@ -1,6 +1,6 @@
 resources = gnome.compile_resources(
   'shopno-qs-resources',
-  'resources/shopno-quicksettings.gresource.xml',
+  'resources/win11-quicksettings.gresource.xml',
   source_dir: 'resources',
   c_name: 'shopno_qs',
 )
@@ -15,7 +15,6 @@ shopno_qs_deps = [
   libpulse,
   libpulse_glib,
   libnm,
-  dbusmenu,
   x11,
   xrandr,
   libm,
@@ -38,22 +37,15 @@ shopno_qs_core = static_library(
     'shopno-qs-footer.c',
     'shopno-qs-gamma.c',
     'shopno-qs-network.c',
-    'shopno-qs-overflow.c',
     'shopno-qs-night-light.c',
     'shopno-qs-settings.c',
     'shopno-qs-slider.c',
     'shopno-qs-status.c',
     'shopno-qs-tile.c',
-    'shopno-qs-tray.c',
-    'shopno-qs-tray-box.c',
-    'shopno-qs-tray-icon.c',
-    'shopno-qs-tray-item.c',
-    'shopno-qs-tray-socket.c',
     'shopno-qs-util.c',
     'shopno-qs-volume.c',
     'shopno-qs-wifi.c',
     'shopno-qs-window.c',
-    'shopno-qs-xembed.c',
     resources,
   ],
   include_directories: config_inc,
@@ -63,7 +55,7 @@ shopno_qs_core = static_library(
 )
 
 shared_module(
-  'shopno-quicksettings',
+  'win11-quicksettings',
   sources: [
     'shopno-qs-plugin.c',
   ],

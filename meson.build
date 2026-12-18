@@ -1,7 +1,7 @@
 project(
-  'xfce4-shopno-quicksettings-plugin',
+  'win11-quicksettings-xfce',
   'c',
-  version: '0.4.1',
+  version: '0.1.0',
   license: 'GPL-2.0-or-later',
   meson_version: '>= 0.62.0',
   default_options: [
@@ -32,7 +32,6 @@ libpulse = dependency('libpulse', version: '>= 15.0')
 x11 = dependency('x11')
 xrandr = dependency('xrandr', version: '>= 1.2')
 libm = meson.get_compiler('c').find_library('m', required: false)
-dbusmenu = dependency('dbusmenu-gtk3-0.4', version: '>= 16.04.0')
 libnm = dependency('libnm', version: '>= 1.24')
 libpulse_glib = dependency('libpulse-mainloop-glib', version: '>= 15.0')
 
@@ -45,7 +44,7 @@ configure_file(output: 'config.h', configuration: conf)
 config_inc = include_directories('.')
 
 add_project_arguments(
-  '-DG_LOG_DOMAIN="shopno-quicksettings"',
+  '-DG_LOG_DOMAIN="win11-quicksettings"',
   '-Wno-unused-parameter',
   language: 'c',
 )
