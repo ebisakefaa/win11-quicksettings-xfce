@@ -742,10 +742,11 @@ shopno_qs_window_place (ShopnoQsWindow *self,
 
   shopno_qs_window_get_workarea (self, &workarea);
 
+  gint max_y = workarea.y + workarea.height - EDGE_GAP - height;
   if (self->grow_up)
-    y = self->anchor_y - height;
+    y = MIN (self->anchor_y - height, max_y);
   else
-    y = MIN (self->anchor_y, workarea.y + workarea.height - EDGE_GAP - height);
+    y = MIN (self->anchor_y, max_y);
 
   y = MAX (y, workarea.y + EDGE_GAP);
 
