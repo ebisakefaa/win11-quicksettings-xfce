@@ -12,3 +12,11 @@ src/shopno-qs-status.c
 src/shopno-qs-volume.c
 src/shopno-qs-wifi.c
 src/shopno-qs-window.c
+src/win11-qs-vpn.c
+src/win11-qs-airplane.c
+src/win11-qs-energy.c
+src/win11-qs-accessibility.c
+src/win11-qs-hotspot.c
+src/win11-qs-project.c
+src/win11-qs-optional.c
+src/win11-qs-mpris.c

@@ -564,3 +564,37 @@ window.accent-gtk .shopno-qs-slider scale:disabled highlight {
   border: 1px solid alpha(@theme_fg_color, 0.25);
   color: @theme_fg_color;
 }
+
+.qs-list-row {
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+
+.qs-list-row:hover {
+  background-color: alpha(@theme_fg_color, 0.08);
+}
+
+.qs-mpris-bar {
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background-color: alpha(@theme_fg_color, 0.05);
+  border: 1px solid alpha(@theme_fg_color, 0.08);
+}
+
+.qs-mpris-bar button {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 6px;
+}
+
+.qs-mpris-title {
+  font-weight: 600;
+  font-size: 0.90em;
+}
+
+.qs-mpris-artist {
+  font-size: 0.80em;
+  opacity: 0.72;
+}

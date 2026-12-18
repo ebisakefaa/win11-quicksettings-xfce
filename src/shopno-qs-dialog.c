@@ -38,6 +38,17 @@ tiles[] =
   { SHOPNO_QS_TILE_BLUETOOTH, N_("_Bluetooth") },
   { SHOPNO_QS_TILE_DND, N_("_Do not disturb") },
   { SHOPNO_QS_TILE_NIGHT_LIGHT, N_("_Night light") },
+  { WIN11_QS_TILE_VPN, N_("_VPN") },
+  { WIN11_QS_TILE_AIRPLANE, N_("_Airplane mode") },
+  { WIN11_QS_TILE_ENERGY, N_("_Energy saver") },
+  { WIN11_QS_TILE_ACCESSIBILITY, N_("A_ccessibility") },
+  { WIN11_QS_TILE_HOTSPOT, N_("Mobile _hotspot") },
+  { WIN11_QS_TILE_NEARBY, N_("Nearby _sharing") },
+  { WIN11_QS_TILE_CAST, N_("Cas_t") },
+  { WIN11_QS_TILE_PROJECT, N_("_Project") },
+  { WIN11_QS_TILE_CAPTIONS, N_("_Live captions") },
+  { WIN11_QS_TILE_ROTATION, N_("_Rotation lock") },
+  { WIN11_QS_TILE_STUDIO, N_("St_udio Effects") },
 };
 
 

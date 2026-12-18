@@ -1,37 +1,42 @@
 /*
- * Copyright (C) 2026 FA Saikat
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * Attaches all Win11 24H2 Quick Settings features in default page order.
+ * GPL-2.0-or-later.
  */
 
 #include "config.h"
 
 #include "shopno-qs-features.h"
 
-
-
 void
 shopno_qs_features_attach (ShopnoQsWindow *window)
 {
-  /* Tiles */
+  /* Page 1 (default 3x2 viewport) */
   shopno_qs_wifi_attach (window);
-  shopno_qs_ethernet_attach (window);
   shopno_qs_bluetooth_attach (window);
-  shopno_qs_dnd_attach (window);
+  win11_qs_vpn_attach (window);
+  win11_qs_airplane_attach (window);
+  win11_qs_energy_attach (window);
   shopno_qs_night_light_attach (window);
 
-  /* Sliders */
+  /* Page 2 (revealed by scrolling / pagination rail) */
+  win11_qs_accessibility_attach (window);
+  win11_qs_hotspot_attach (window);
+  win11_qs_nearby_attach (window);
+  win11_qs_cast_attach (window);
+  win11_qs_project_attach (window);
+  win11_qs_captions_attach (window);
+
+  /* Page 3 (hardware-dependent and optional tiles) */
+  win11_qs_rotation_attach (window);
+  shopno_qs_dnd_attach (window);
+  win11_qs_studio_attach (window);
+  shopno_qs_ethernet_attach (window);
+
+  /* Sliders (24H2 order: Brightness top, Volume bottom) */
   shopno_qs_brightness_attach (window);
   shopno_qs_volume_attach (window);
 
-  /* Footer */
+  /* Dynamic media bar & footer */
+  win11_qs_mpris_attach (window);
   shopno_qs_footer_attach (window);
 }

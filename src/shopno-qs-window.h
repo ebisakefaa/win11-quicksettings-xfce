@@ -61,6 +61,9 @@ void       shopno_qs_window_add_footer     (ShopnoQsWindow   *window,
                                             GtkWidget        *widget,
                                             gboolean          end);
 
+void       shopno_qs_window_set_media_widget (ShopnoQsWindow *window,
+                                              GtkWidget      *widget);
+
 /* Detail pages, opened by the chevron of a split tile. The content sits
  * in a scrolled area under a header with a back button and the title. */
 void       shopno_qs_window_add_page       (ShopnoQsWindow   *window,

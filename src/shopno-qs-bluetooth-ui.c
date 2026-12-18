@@ -139,7 +139,30 @@ bluetooth_update (Bluetooth *bluetooth)
   const gchar  *connected = shopno_qs_bluetooth_get_connected_name (bluetooth->bluetooth);
 
   shopno_qs_tile_set_icon_name (tile, powered ? "bluetooth-active-symbolic" : "bluetooth-disabled-symbolic");
-  shopno_qs_tile_set_label (tile, powered && connected != NULL ? connected : _("Bluetooth"));
+  {
+    gint n_conn = 0;
+    GPtrArray *bt_devs = shopno_qs_bluetooth_get_devices (bluetooth->bluetooth);
+    for (guint bi = 0; bt_devs != NULL && bi < bt_devs->len; bi++)
+      {
+        ShopnoQsBluetoothDevice *bd = g_ptr_array_index (bt_devs, bi);
+        if (bd != NULL && bd->connected)
+          n_conn++;
+      }
+    if (!powered)
+      shopno_qs_tile_set_label (tile, _("Bluetooth"));
+    else if (n_conn > 1)
+      {
+        gchar *lbl = g_strdup_printf (_("Connected (%d)"), n_conn);
+        shopno_qs_tile_set_label (tile, lbl);
+        g_free (lbl);
+      }
+    else if (n_conn == 1 && connected != NULL)
+      shopno_qs_tile_set_label (tile, connected);
+    else if (n_conn == 1)
+      shopno_qs_tile_set_label (tile, _("Connected (1)"));
+    else
+      shopno_qs_tile_set_label (tile, _("Not connected"));
+  }
   shopno_qs_tile_set_available (tile, available, _("No Bluetooth adapter found"));
   shopno_qs_tile_set_active (tile, powered);
 

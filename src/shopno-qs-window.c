@@ -1450,6 +1450,19 @@ shopno_qs_window_add_page (ShopnoQsWindow *window,
 
 
 void
+shopno_qs_window_set_media_widget (ShopnoQsWindow *window,
+                                   GtkWidget      *widget)
+{
+  g_return_if_fail (SHOPNO_IS_QS_WINDOW (window));
+  g_return_if_fail (GTK_IS_WIDGET (widget));
+
+  gtk_box_pack_start (GTK_BOX (window->main_page), widget, FALSE, FALSE, 0);
+  gtk_box_reorder_child (GTK_BOX (window->main_page), widget, 0);
+}
+
+
+
+void
 shopno_qs_window_show_page (ShopnoQsWindow *window,
                             const gchar    *name)
 {
