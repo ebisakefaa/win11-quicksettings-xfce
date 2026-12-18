@@ -305,3 +305,220 @@ window:not(.composited) .shopno-qs-footer {
 .shopno-qs-row-message {
   font-size: 0.9em;
 }
+
+/* Win11 24H2 theme and accent presets */
+window.composited .shopno-qs-frame {
+  border-radius: 12px;
+  border: 1px solid alpha(@theme_fg_color, 0.12);
+}
+
+.shopno-qs-main {
+  padding: 20px 10px 14px 20px;
+}
+
+.shopno-qs-tiles {
+  margin-bottom: 10px;
+}
+
+.shopno-qs-footer {
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 0 0 12px 12px;
+}
+
+.shopno-qs-footer button {
+  border-radius: 6px;
+}
+
+.shopno-qs-tile-buttons button {
+  min-height: 48px;
+  border-radius: 6px;
+  border: 1px solid alpha(@theme_fg_color, 0.10);
+  background-color: alpha(@theme_fg_color, 0.06);
+}
+
+.shopno-qs-tile-buttons button:hover {
+  background-color: alpha(@theme_fg_color, 0.10);
+}
+
+.shopno-qs-tile-buttons.split .shopno-qs-tile-main {
+  border-radius: 6px 0 0 6px;
+}
+
+.shopno-qs-tile-buttons.split .shopno-qs-tile-details {
+  border-radius: 0 6px 6px 0;
+}
+
+/* Default accent: Windows 11 blue (#0067C0) */
+.shopno-qs-tile-buttons.active button {
+  color: #ffffff;
+  border-color: #0067C0;
+  background-color: #0067C0;
+}
+
+.shopno-qs-tile-buttons.active button:hover {
+  border-color: shade(#0067C0, 1.12);
+  background-color: shade(#0067C0, 1.12);
+}
+
+.shopno-qs-tile-buttons.active button:active {
+  background-color: shade(#0067C0, 0.90);
+}
+
+.shopno-qs-tile-buttons.active.split .shopno-qs-tile-details {
+  border-left-color: alpha(#ffffff, 0.28);
+}
+
+.shopno-qs-slider scale highlight,
+.shopno-qs-slider scale slider {
+  background-color: #0067C0;
+}
+
+.shopno-qs-slider:disabled scale highlight,
+.shopno-qs-slider scale:disabled highlight {
+  background-color: alpha(@theme_fg_color, 0.35);
+}
+
+/* Orange preset (#e95420) */
+window.accent-orange .shopno-qs-tile-buttons.active button {
+  color: #ffffff;
+  border-color: #e95420;
+  background-color: #e95420;
+}
+
+window.accent-orange .shopno-qs-tile-buttons.active button:hover {
+  border-color: shade(#e95420, 1.12);
+  background-color: shade(#e95420, 1.12);
+}
+
+window.accent-orange .shopno-qs-tile-buttons.active button:active {
+  background-color: shade(#e95420, 0.90);
+}
+
+window.accent-orange .shopno-qs-tile-buttons.active.split .shopno-qs-tile-details {
+  border-left-color: alpha(#ffffff, 0.28);
+}
+
+window.accent-orange .shopno-qs-slider scale highlight,
+window.accent-orange .shopno-qs-slider scale slider {
+  background-color: #e95420;
+}
+
+window.accent-orange .shopno-qs-slider:disabled scale highlight,
+window.accent-orange .shopno-qs-slider scale:disabled highlight {
+  background-color: alpha(@theme_fg_color, 0.35);
+}
+
+/* GTK theme accent preset */
+window.accent-gtk .shopno-qs-tile-buttons.active button {
+  color: @theme_selected_fg_color;
+  border-color: @theme_selected_bg_color;
+  background-color: @theme_selected_bg_color;
+}
+
+window.accent-gtk .shopno-qs-tile-buttons.active button:hover {
+  border-color: shade(@theme_selected_bg_color, 1.10);
+  background-color: shade(@theme_selected_bg_color, 1.10);
+}
+
+window.accent-gtk .shopno-qs-tile-buttons.active button:active {
+  background-color: shade(@theme_selected_bg_color, 0.92);
+}
+
+window.accent-gtk .shopno-qs-tile-buttons.active.split .shopno-qs-tile-details {
+  border-left-color: alpha(@theme_selected_fg_color, 0.30);
+}
+
+window.accent-gtk .shopno-qs-slider scale highlight,
+window.accent-gtk .shopno-qs-slider scale slider {
+  background-color: @theme_selected_bg_color;
+}
+
+window.accent-gtk .shopno-qs-slider:disabled scale highlight,
+window.accent-gtk .shopno-qs-slider scale:disabled highlight {
+  background-color: alpha(@theme_fg_color, 0.35);
+}
+
+/* Pagination rail (3x2 scrollable viewport) */
+.qs-pager {
+  min-width: 18px;
+  padding: 4px 0;
+}
+
+.qs-pager-dot {
+  min-width: 5px;
+  min-height: 5px;
+  padding: 0;
+  margin: 2px 0;
+  border-radius: 999px;
+  border: none;
+  background-image: none;
+  background-color: alpha(@theme_fg_color, 0.30);
+  box-shadow: none;
+}
+
+.qs-pager-dot.active {
+  min-width: 7px;
+  min-height: 7px;
+  background-color: alpha(@theme_fg_color, 0.78);
+}
+
+.qs-pager-arrow {
+  min-width: 18px;
+  min-height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background-image: none;
+  background-color: transparent;
+  box-shadow: none;
+  color: alpha(@theme_fg_color, 0.65);
+}
+
+.qs-pager-arrow:hover {
+  background-color: alpha(@theme_fg_color, 0.10);
+  color: @theme_fg_color;
+}
+
+/* Pencil edit mode */
+.qs-edit-bar {
+  margin-bottom: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background-color: alpha(@theme_fg_color, 0.05);
+  border: 1px solid alpha(@theme_fg_color, 0.08);
+}
+
+.qs-tile-hidden-edit {
+  opacity: 0.42;
+}
+
+.qs-tile-drag-hover .shopno-qs-tile-buttons button {
+  border-color: #0067C0;
+}
+
+.qs-accent-swatch {
+  min-width: 18px;
+  min-height: 18px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
+.qs-accent-swatch.active {
+  border-color: @theme_fg_color;
+}
+
+.qs-accent-swatch.blue {
+  background-color: #0067C0;
+}
+
+.qs-accent-swatch.orange {
+  background-color: #e95420;
+}
+
+.qs-accent-swatch.gtk {
+  background-color: @theme_selected_bg_color;
+}

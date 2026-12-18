@@ -145,9 +145,13 @@ shopno_qs_plugin_load_settings (ShopnoQsPlugin *self)
   shopno_qs_plugin_bind (self, "enable-blur", G_TYPE_BOOLEAN);
   shopno_qs_plugin_bind (self, "night-light", G_TYPE_BOOLEAN);
   shopno_qs_plugin_bind (self, "night-light-temperature", G_TYPE_UINT);
+  shopno_qs_plugin_bind (self, "accent-color", G_TYPE_STRING);
 
   shopno_qs_plugin_load_list (self, "hidden-tiles");
   g_signal_connect (self->settings, "notify::hidden-tiles",
+                    G_CALLBACK (shopno_qs_plugin_save_list), self);
+  shopno_qs_plugin_load_list (self, "tile-order");
+  g_signal_connect (self->settings, "notify::tile-order",
                     G_CALLBACK (shopno_qs_plugin_save_list), self);
 }
 

@@ -24,6 +24,11 @@ G_BEGIN_DECLS
 #define SHOPNO_QS_NIGHT_LIGHT_MAX     6000
 #define SHOPNO_QS_NIGHT_LIGHT_DEFAULT 4000
 
+/* Accent color preset ids: "win11-blue", "orange", or "gtk" */
+#define SHOPNO_QS_ACCENT_WIN11_BLUE "win11-blue"
+#define SHOPNO_QS_ACCENT_ORANGE     "orange"
+#define SHOPNO_QS_ACCENT_GTK        "gtk"
+
 #define SHOPNO_TYPE_QS_SETTINGS (shopno_qs_settings_get_type ())
 G_DECLARE_FINAL_TYPE (ShopnoQsSettings, shopno_qs_settings, SHOPNO, QS_SETTINGS, GObject)
 
@@ -41,6 +46,14 @@ gboolean          shopno_qs_settings_is_tile_hidden  (ShopnoQsSettings *settings
 void              shopno_qs_settings_set_tile_hidden (ShopnoQsSettings *settings,
                                                       const gchar      *id,
                                                       gboolean          hidden);
+
+const gchar      *shopno_qs_settings_get_accent_color (ShopnoQsSettings *settings);
+void              shopno_qs_settings_set_accent_color (ShopnoQsSettings *settings,
+                                                       const gchar      *accent);
+
+const gchar * const *shopno_qs_settings_get_tile_order (ShopnoQsSettings *settings);
+void              shopno_qs_settings_set_tile_order   (ShopnoQsSettings    *settings,
+                                                       const gchar * const *order);
 
 
 G_END_DECLS

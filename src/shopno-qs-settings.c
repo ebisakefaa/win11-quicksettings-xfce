@@ -23,6 +23,8 @@ enum
   PROP_NIGHT_LIGHT,
   PROP_NIGHT_LIGHT_TEMPERATURE,
   PROP_HIDDEN_TILES,
+  PROP_ACCENT_COLOR,
+  PROP_TILE_ORDER,
   N_PROPERTIES
 };
 
@@ -34,11 +36,24 @@ struct _ShopnoQsSettings
   gboolean night_light;
   guint    night_light_temperature;
   gchar  **hidden_tiles;
+  gchar    *accent_color;
+  gchar   **tile_order;
 };
 
 static GParamSpec *properties[N_PROPERTIES];
 
 G_DEFINE_TYPE (ShopnoQsSettings, shopno_qs_settings, G_TYPE_OBJECT)
+
+
+static const gchar *
+normalize_accent_color (const gchar *accent)
+{
+  if (g_strcmp0 (accent, SHOPNO_QS_ACCENT_ORANGE) == 0)
+    return SHOPNO_QS_ACCENT_ORANGE;
+  if (g_strcmp0 (accent, SHOPNO_QS_ACCENT_GTK) == 0)
+    return SHOPNO_QS_ACCENT_GTK;
+  return SHOPNO_QS_ACCENT_WIN11_BLUE;
+}
 
 
 
@@ -66,6 +81,14 @@ shopno_qs_settings_get_property (GObject    *object,
 
     case PROP_HIDDEN_TILES:
       g_value_set_boxed (value, self->hidden_tiles);
+      break;
+
+    case PROP_ACCENT_COLOR:
+      g_value_set_string (value, self->accent_color);
+      break;
+
+    case PROP_TILE_ORDER:
+      g_value_set_boxed (value, self->tile_order);
       break;
 
     default:
@@ -121,6 +144,27 @@ shopno_qs_settings_set_property (GObject      *object,
       g_object_notify_by_pspec (object, pspec);
       break;
 
+    case PROP_ACCENT_COLOR:
+      {
+        const gchar *next = normalize_accent_color (g_value_get_string (value));
+        if (g_strcmp0 (self->accent_color, next) != 0)
+          {
+            g_free (self->accent_color);
+            self->accent_color = g_strdup (next);
+            g_object_notify_by_pspec (object, pspec);
+          }
+      }
+      break;
+
+    case PROP_TILE_ORDER:
+      old = self->tile_order;
+      self->tile_order = g_value_dup_boxed (value);
+      g_strfreev (old);
+      if (self->tile_order == NULL)
+        self->tile_order = g_new0 (gchar *, 1);
+      g_object_notify_by_pspec (object, pspec);
+      break;
+
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
       break;
@@ -133,6 +177,8 @@ static void
 shopno_qs_settings_finalize (GObject *object)
 {
   g_strfreev (SHOPNO_QS_SETTINGS (object)->hidden_tiles);
+  g_free (SHOPNO_QS_SETTINGS (object)->accent_color);
+  g_strfreev (SHOPNO_QS_SETTINGS (object)->tile_order);
 
   G_OBJECT_CLASS (shopno_qs_settings_parent_class)->finalize (object);
 }
@@ -166,6 +212,15 @@ shopno_qs_settings_class_init (ShopnoQsSettingsClass *klass)
     g_param_spec_boxed ("hidden-tiles", NULL, NULL, G_TYPE_STRV,
                         G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
 
+  properties[PROP_ACCENT_COLOR] =
+    g_param_spec_string ("accent-color", NULL, NULL,
+                         SHOPNO_QS_ACCENT_WIN11_BLUE,
+                         G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
+
+  properties[PROP_TILE_ORDER] =
+    g_param_spec_boxed ("tile-order", NULL, NULL, G_TYPE_STRV,
+                        G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
+
   g_object_class_install_properties (gobject_class, N_PROPERTIES, properties);
 }
 
@@ -176,6 +231,8 @@ shopno_qs_settings_init (ShopnoQsSettings *self)
 {
   self->night_light_temperature = SHOPNO_QS_NIGHT_LIGHT_DEFAULT;
   self->hidden_tiles = g_new0 (gchar *, 1);
+  self->accent_color = g_strdup (SHOPNO_QS_ACCENT_WIN11_BLUE);
+  self->tile_order = g_new0 (gchar *, 1);
 }
 
 
@@ -278,4 +335,39 @@ shopno_qs_settings_set_tile_hidden (ShopnoQsSettings *settings,
   shopno_qs_settings_set_in_list (settings, "hidden-tiles", settings->hidden_tiles, id, hidden);
 }
 
+const gchar *
+shopno_qs_settings_get_accent_color (ShopnoQsSettings *settings)
+{
+  g_return_val_if_fail (SHOPNO_IS_QS_SETTINGS (settings), SHOPNO_QS_ACCENT_WIN11_BLUE);
 
+  return settings->accent_color;
+}
+
+
+void
+shopno_qs_settings_set_accent_color (ShopnoQsSettings *settings,
+                                     const gchar      *accent)
+{
+  g_return_if_fail (SHOPNO_IS_QS_SETTINGS (settings));
+
+  g_object_set (settings, "accent-color", accent, NULL);
+}
+
+
+const gchar * const *
+shopno_qs_settings_get_tile_order (ShopnoQsSettings *settings)
+{
+  g_return_val_if_fail (SHOPNO_IS_QS_SETTINGS (settings), NULL);
+
+  return (const gchar * const *) settings->tile_order;
+}
+
+
+void
+shopno_qs_settings_set_tile_order (ShopnoQsSettings    *settings,
+                                   const gchar * const *order)
+{
+  g_return_if_fail (SHOPNO_IS_QS_SETTINGS (settings));
+
+  g_object_set (settings, "tile-order", (gpointer) order, NULL);
+}
