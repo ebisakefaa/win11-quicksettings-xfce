@@ -476,12 +476,18 @@ win11_qs_mpris_attach (ShopnoQsWindow *window)
   self->title_label = gtk_label_new (NULL);
   gtk_label_set_xalign (GTK_LABEL (self->title_label), 0.0);
   gtk_label_set_ellipsize (GTK_LABEL (self->title_label), PANGO_ELLIPSIZE_END);
+  gtk_label_set_width_chars (GTK_LABEL (self->title_label), 1);
+  gtk_label_set_max_width_chars (GTK_LABEL (self->title_label), 1);
+  gtk_widget_set_hexpand (self->title_label, TRUE);
   gtk_style_context_add_class (gtk_widget_get_style_context (self->title_label), "qs-mpris-title");
   gtk_box_pack_start (GTK_BOX (info), self->title_label, FALSE, FALSE, 0);
 
   self->artist_label = gtk_label_new (NULL);
   gtk_label_set_xalign (GTK_LABEL (self->artist_label), 0.0);
   gtk_label_set_ellipsize (GTK_LABEL (self->artist_label), PANGO_ELLIPSIZE_END);
+  gtk_label_set_width_chars (GTK_LABEL (self->artist_label), 1);
+  gtk_label_set_max_width_chars (GTK_LABEL (self->artist_label), 1);
+  gtk_widget_set_hexpand (self->artist_label, TRUE);
   gtk_style_context_add_class (gtk_widget_get_style_context (self->artist_label), "qs-mpris-artist");
   gtk_box_pack_start (GTK_BOX (info), self->artist_label, FALSE, FALSE, 0);
   gtk_box_pack_start (GTK_BOX (self->card), info, TRUE, TRUE, 0);
